@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<configuration>
+
+  <startup>
+    <supportedRuntime version="v4.0" sku=".NETFramework,Version=v4.8" />
+  </startup>
+
+  <connectionStrings>
+    <!-- Adapter Server= à votre instance SQL Server locale -->
+    <!-- TrustServerCertificate=True pour le dev en local, False avec certificat valide en prod -->
+    <add name="ITLibraryDB"
+         connectionString="Server=.\SQLEXPRESS;Database=ITStudentLibrary;Integrated Security=True;Encrypt=True;TrustServerCertificate=True;Connect Timeout=30;"
+         providerName="System.Data.SqlClient" />
+  </connectionStrings>
+
+  <appSettings>
+    <!-- Copier ce fichier vers App.config et renseigner vos identifiants SMTP -->
+    <add key="Smtp.Hote"        value="smtp.gmail.com" />
+    <add key="Smtp.Port"        value="587" />
+    <add key="Smtp.Utilisateur" value="votre-email@gmail.com" />
+    <add key="Smtp.MotDePasse"  value="VOTRE_MOT_DE_PASSE_APPLICATION" />
+    <add key="Smtp.NomAffiche"  value="IT Student Library" />
+
+    <!-- Durée de session inactive autorisée (en minutes) -->
+    <add key="Session.DureeMinutes" value="15" />
+  </appSettings>
+
+</configuration>
