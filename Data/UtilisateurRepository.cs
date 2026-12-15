@@ -19,7 +19,8 @@ namespace ITStudentLibrary.Data
         public Utilisateur ChercherParIdentifiant(string identifiant)
         {
             const string sql = @"
-                SELECT id, nom, email, matricule, motDePasseHash, role, actif, dateCreation
+                SELECT id, nom, email, matricule, motDePasseHash, role, actif, dateCreation,
+                       nombreEchecs, dateFinBlocage
                 FROM   dbo.UTILISATEUR
                 WHERE  email = @id OR matricule = @id";
 
@@ -40,7 +41,8 @@ namespace ITStudentLibrary.Data
         public Utilisateur ChercherParId(int id)
         {
             const string sql = @"
-                SELECT id, nom, email, matricule, motDePasseHash, role, actif, dateCreation
+                SELECT id, nom, email, matricule, motDePasseHash, role, actif, dateCreation,
+                       nombreEchecs, dateFinBlocage
                 FROM   dbo.UTILISATEUR
                 WHERE  id = @id";
 
@@ -137,6 +139,73 @@ namespace ITStudentLibrary.Data
         }
 
         // ----------------------------------------------------------------
+        //  SPRINT2 (BF-09) : blocage après 5 échecs
+        // ----------------------------------------------------------------
+
+        /// <summary>
+        /// SPRINT2 (BF-09) : enregistre un mot de passe raté pour cet utilisateur.
+        /// Tout se fait dans UN SEUL UPDATE pour que deux tentatives simultanées
+        /// ne puissent pas se marcher dessus (pas de lecture puis écriture en C#).
+        /// Dans un UPDATE, SQL Server lit toujours les anciennes valeurs dans
+        /// le SET, donc les CASE ci-dessous voient l'état avant la modification :
+        ///   - l'ancien blocage est expiré      : on repart d'un nouveau cycle (1 échec) ;
+        ///   - on atteint le seuil (5e échec)   : blocage de 15 min, compteur remis à 0 ;
+        ///   - sinon                            : on ajoute simplement 1.
+        /// Retourne vrai si cet échec vient de déclencher le blocage.
+        /// </summary>
+        public bool EnregistrerEchec(int utilisateurId, int seuil, int dureeBlocageMinutes)
+        {
+            const string sql = @"
+                UPDATE dbo.UTILISATEUR
+                SET nombreEchecs = CASE
+                        WHEN dateFinBlocage IS NOT NULL AND dateFinBlocage <= SYSUTCDATETIME() THEN 1
+                        WHEN nombreEchecs + 1 >= @seuil THEN 0
+                        ELSE nombreEchecs + 1
+                    END,
+                    dateFinBlocage = CASE
+                        WHEN dateFinBlocage IS NOT NULL AND dateFinBlocage <= SYSUTCDATETIME() THEN NULL
+                        WHEN nombreEchecs + 1 >= @seuil THEN DATEADD(MINUTE, @duree, SYSUTCDATETIME())
+                        ELSE dateFinBlocage
+                    END
+                OUTPUT inserted.dateFinBlocage
+                WHERE id = @id
+                  AND (dateFinBlocage IS NULL OR dateFinBlocage <= SYSUTCDATETIME());";
+
+            using (var cx = DatabaseHelper.CreerConnexion())
+            using (var cmd = new SqlCommand(sql, cx))
+            {
+                cmd.Parameters.Add("@id",    SqlDbType.Int).Value = utilisateurId;
+                cmd.Parameters.Add("@seuil", SqlDbType.Int).Value = seuil;
+                cmd.Parameters.Add("@duree", SqlDbType.Int).Value = dureeBlocageMinutes;
+
+                // OUTPUT renvoie la nouvelle date de fin de blocage :
+                // si elle est renseignée, c'est que ce 5e échec vient de bloquer le compte.
+                object resultat = cmd.ExecuteScalar();
+                return resultat != null && resultat != DBNull.Value;
+            }
+        }
+
+        /// <summary>
+        /// SPRINT2 (BF-09) : remet le compteur à zéro et lève le blocage.
+        /// Appelé juste après un mot de passe correct, avant l'étape du code email.
+        /// </summary>
+        public void ReinitialiserEchecs(int utilisateurId)
+        {
+            const string sql = @"
+                UPDATE dbo.UTILISATEUR
+                SET    nombreEchecs   = 0,
+                       dateFinBlocage = NULL
+                WHERE  id = @id";
+
+            using (var cx = DatabaseHelper.CreerConnexion())
+            using (var cmd = new SqlCommand(sql, cx))
+            {
+                cmd.Parameters.Add("@id", SqlDbType.Int).Value = utilisateurId;
+                cmd.ExecuteNonQuery();
+            }
+        }
+
+        // ----------------------------------------------------------------
         //  Mapping
         // ----------------------------------------------------------------
 
@@ -151,7 +220,10 @@ namespace ITStudentLibrary.Data
                 MotDePasseHash = dr.GetString(4),
                 Role           = (Role)Enum.Parse(typeof(Role), dr.GetString(5)),
                 Actif          = dr.GetBoolean(6),
-                DateCreation   = dr.GetDateTime(7)
+                DateCreation   = dr.GetDateTime(7),
+                // SPRINT2 (BF-09) : colonnes ajoutées par 02_Sprint2.sql
+                NombreEchecs   = dr.GetInt32(8),
+                DateFinBlocage = dr.IsDBNull(9) ? (DateTime?)null : dr.GetDateTime(9)
             };
         }
     }

@@ -15,6 +15,13 @@ namespace ITStudentLibrary.Services
         private readonly CodeVerificationRepository  _codeRepo;
         private readonly ServiceEmail                _serviceEmail;
 
+        // SPRINT2 (BF-09) : règles du blocage. Les valeurs viennent du backlog
+        // (5 échecs consécutifs, 15 minutes), on les garde en constantes ici.
+        public const int    SeuilEchecs          = 5;
+        public const int    DureeBlocageMinutes  = 15;
+        public const string MessageCompteBloque  =
+            "Compte temporairement bloqué. Réessayez plus tard.";
+
         public ServiceAuthentification()
         {
             _utilisateurRepo = new UtilisateurRepository();
@@ -32,10 +39,9 @@ namespace ITStudentLibrary.Services
             _serviceEmail    = serviceEmail;
         }
 
-        // ----------------------------------------------------------------
+        
         // Étape 1 : Vérification de l'identifiant et du mot de passe
-        // ----------------------------------------------------------------
-
+    
         /// <summary>
         /// Vérifie le couple identifiant (email ou matricule) et mot de passe.
         /// Retourne un message générique en cas d'erreur pour éviter l'énumération des comptes.
@@ -54,8 +60,27 @@ namespace ITStudentLibrary.Services
                 if (utilisateur == null || !utilisateur.Actif)
                     return (false, messageGenerique, 0);
 
+                // SPRINT2 (BF-09) : compte bloqué -> on ne regarde même pas le mot de passe.
+                // Sinon quelqu'un pourrait continuer à tester des mots de passe pendant
+                // le blocage et savoir lequel est bon grâce à un message différent.
+                if (utilisateur.EstBloque())
+                    return (false, MessageCompteBloque, 0);
+
                 if (!PasswordHasher.Verifier(motDePasse, utilisateur.MotDePasseHash))
+                {
+                    // SPRINT2 (BF-09) : on compte l'échec côté base (UPDATE atomique).
+                    // Le message reste le même que pour un mauvais identifiant :
+                    // on ne veut pas révéler que le compte existe. Le 5e échec
+                    // affiche encore le message générique, c'est la tentative
+                    // suivante qui tombera sur "compte temporairement bloqué".
+                    _utilisateurRepo.EnregistrerEchec(
+                        utilisateur.Id, SeuilEchecs, DureeBlocageMinutes);
                     return (false, messageGenerique, 0);
+                }
+
+                // SPRINT2 (BF-09) : bon mot de passe -> on efface l'historique d'échecs
+                // avant de passer à l'étape du code (qui, elle, a ses propres essais).
+                _utilisateurRepo.ReinitialiserEchecs(utilisateur.Id);
 
                 GenererEtEnvoyerCode(utilisateur);
 

@@ -9,6 +9,8 @@ namespace ITStudentLibrary.Forms
     /// Formulaire principal affiché après authentification réussie (NF-05 V).
     /// Le menu s'adapte au rôle de l'utilisateur connecté.
     /// Les entrées des sprints suivants sont présentes mais désactivées.
+    /// SPRINT2 : ajout du menu "Places de révision", de "Se déconnecter" et du
+    /// timer qui surveille l'inactivité (BF-11).
     /// </summary>
     public partial class FrmPrincipal : Form
     {
@@ -26,19 +28,22 @@ namespace ITStudentLibrary.Forms
 
         private void FrmPrincipal_Load(object sender, EventArgs e)
         {
-            if (!SessionCourante.Instance.EstValide())
-            {
-                MessageBox.Show("Session invalide. Veuillez vous reconnecter.",
-                    "Accès refusé", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                this.Close();
+            // SPRINT2 : sans session valide on renvoie vers la connexion
+            // (avant, la fenêtre se fermait et l'appli restait cachée en arrière-plan).
+            if (!GestionnaireSession.VerifierAccesFormulaire(this,
+                    Role.Etudiant, Role.Bibliothecaire, Role.Administrateur))
                 return;
-            }
 
             AdapterMenuAuRole();
             lblBienvenue.Text = string.Format(
                 "Bienvenue, {0}  ({1})",
                 SessionCourante.Instance.Nom,
                 SessionCourante.Instance.Role);
+
+            // SPRINT2 (BF-11) : on commence à écouter souris + clavier pour toute
+            // l'appli, et on vérifie toutes les 30 s si la session a expiré.
+            GestionnaireSession.DemarrerSurveillance();
+            timerInactivite.Start();
         }
 
         // ----------------------------------------------------------------
@@ -53,7 +58,18 @@ namespace ITStudentLibrary.Forms
             tsmiCreerCompte.Visible = (role == Role.Administrateur);
             tsmiCreerCompte.Enabled = (role == Role.Administrateur);
 
-            // Entrées Sprint 2+ : toujours désactivées (placeholders)
+            // SPRINT2 : places de révision.
+            // Consulter : tout le monde peut regarder les disponibilités.
+            // Réserver  : uniquement l'étudiant (BF-21).
+            // Gérer     : uniquement l'administrateur (BF-28).
+            // Les fenêtres revérifient le rôle de leur côté : cacher l'entrée
+            // n'est qu'un confort, pas une sécurité.
+            tsmiConsulterPlaces.Visible   = true;
+            tsmiReserverPlace.Visible     = (role == Role.Etudiant);
+            tsmiGererSallesPlaces.Visible = (role == Role.Administrateur);
+            tsmiSeparateurPlaces.Visible  = (role == Role.Administrateur);
+
+            // Entrées Sprint 3+ : toujours désactivées (placeholders)
             tsmiGererLivres.Enabled       = false;
             tsmiGererEmplacement.Enabled  = false;
             tsmiGererEmprunts.Enabled     = false;
@@ -68,37 +84,137 @@ namespace ITStudentLibrary.Forms
         private void tsmiCreerCompte_Click(object sender, EventArgs e)
         {
             // Vérification de rôle avant d'ouvrir le formulaire (NF-05 C)
-            var acces = _authController.VerifierAcces(Role.Administrateur);
-            if (!acces.Autorise)
-            {
-                MessageBox.Show(acces.Message, "Accès refusé",
-                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            if (!VerifierAvantOuverture(Role.Administrateur))
                 return;
-            }
 
             using (var frm = new FrmCreationCompte())
                 frm.ShowDialog(this);
         }
 
+        /// <summary>SPRINT2 (BF-20) : consultation des places, ouverte à tous les rôles.</summary>
+        private void tsmiConsulterPlaces_Click(object sender, EventArgs e)
+        {
+            if (!VerifierAvantOuverture(Role.Etudiant, Role.Bibliothecaire, Role.Administrateur))
+                return;
+
+            using (var frm = new FrmPlaces())
+                frm.ShowDialog(this);
+        }
+
+        /// <summary>
+        /// SPRINT2 (BF-21) : réservation directe depuis le menu (étudiant seulement).
+        /// Si la place est déjà prise et que l'étudiant veut revoir la liste,
+        /// on lui ouvre l'écran de consultation.
+        /// </summary>
+        private void tsmiReserverPlace_Click(object sender, EventArgs e)
+        {
+            if (!VerifierAvantOuverture(Role.Etudiant))
+                return;
+
+            DialogResult retour;
+            using (var frm = new FrmReservation())
+                retour = frm.ShowDialog(this);
+
+            if (retour == DialogResult.Retry && !IsDisposed && SessionCourante.Instance.EstValide())
+            {
+                using (var frm = new FrmPlaces())
+                    frm.ShowDialog(this);
+            }
+        }
+
+        /// <summary>SPRINT2 (BF-28) : gestion des salles et places, administrateur seulement.</summary>
+        private void tsmiGererSallesPlaces_Click(object sender, EventArgs e)
+        {
+            if (!VerifierAvantOuverture(Role.Administrateur))
+                return;
+
+            using (var frm = new FrmGestionPlaces())
+                frm.ShowDialog(this);
+        }
+
+        /// <summary>
+        /// SPRINT2 (BF-11) : "Se déconnecter". On vide la session, on ferme toutes
+        /// les fenêtres et on revient à l'écran de connexion.
+        /// </summary>
         private void tsmiDeconnexion_Click(object sender, EventArgs e)
         {
-            SessionCourante.Instance.Fermer();
-            var frmConnexion = new FrmConnexion();
-            frmConnexion.Show();
-            this.Close();
+            timerInactivite.Stop();
+            GestionnaireSession.RetourConnexion("Vous avez été déconnecté.");
         }
 
         private void tsmiQuitter_Click(object sender, EventArgs e)
         {
+            timerInactivite.Stop();
+            GestionnaireSession.ArreterSurveillance();
             SessionCourante.Instance.Fermer();
             Application.Exit();
         }
 
-        // Entrées désactivées Sprint 2+ (ne rien faire)
+        // ----------------------------------------------------------------
+        //  SPRINT2 (BF-11) : expiration après 15 minutes sans activité
+        // ----------------------------------------------------------------
+
+        /// <summary>
+        /// Toutes les 30 secondes : si personne n'a touché la souris ni le clavier
+        /// depuis 15 minutes, la session n'est plus valide et on renvoie tout le
+        /// monde à l'écran de connexion avec le message "Session expirée".
+        /// Ce timer continue de tourner même quand une fenêtre modale est ouverte
+        /// (la boucle de messages de la modale le fait avancer).
+        /// </summary>
+        private void timerInactivite_Tick(object sender, EventArgs e)
+        {
+            if (SessionCourante.Instance.EstValide())
+                return;
+
+            timerInactivite.Stop();
+            GestionnaireSession.RetourConnexion(GestionnaireSession.MessageSessionExpiree);
+        }
+
+        /// <summary>
+        /// SPRINT2 : nettoyage à la fermeture. On arrête toujours le timer et le
+        /// filtre (pas de fuite). Si c'est l'utilisateur qui ferme la fenêtre avec
+        /// la croix (et pas une déconnexion), on quitte l'application, sinon elle
+        /// resterait ouverte en arrière-plan avec l'écran de connexion caché.
+        /// </summary>
+        private void FrmPrincipal_FormClosed(object sender, FormClosedEventArgs e)
+        {
+            timerInactivite.Stop();
+
+            if (GestionnaireSession.RetourEnCours || e.CloseReason == CloseReason.ApplicationExitCall)
+                return;
+
+            GestionnaireSession.ArreterSurveillance();
+            SessionCourante.Instance.Fermer();
+            Application.Exit();
+        }
+
+        // Entrées désactivées Sprint 3+ (ne rien faire)
         private void tsmiGererLivres_Click(object sender, EventArgs e) { }
         private void tsmiGererEmplacement_Click(object sender, EventArgs e) { }
         private void tsmiGererEmprunts_Click(object sender, EventArgs e) { }
         private void tsmiGererReservations_Click(object sender, EventArgs e) { }
         private void tsmiTableauBord_Click(object sender, EventArgs e) { }
+
+        // ----------------------------------------------------------------
+        //  Helpers
+        // ----------------------------------------------------------------
+
+        /// <summary>
+        /// SPRINT2 (NF-05) : contrôle commun avant d'ouvrir une fenêtre.
+        /// Session expirée = retour à la connexion ; mauvais rôle = "Accès refusé".
+        /// </summary>
+        private bool VerifierAvantOuverture(params Role[] rolesAutorises)
+        {
+            var acces = _authController.VerifierAcces(rolesAutorises);
+            if (acces.Autorise)
+                return true;
+
+            if (!GestionnaireSession.RedirigerSiSessionExpiree(this))
+            {
+                MessageBox.Show(acces.Message, "Accès refusé",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+            return false;
+        }
     }
 }

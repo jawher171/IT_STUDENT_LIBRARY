@@ -23,6 +23,13 @@
 
     <!-- Durée de session inactive autorisée (en minutes) -->
     <add key="Session.DureeMinutes" value="15" />
+
+    <!-- SPRINT2 (BF-21) : règles d'un créneau de réservation de place.
+         Le backlog ne donne pas de valeurs, on les rend configurables ici.
+         Format des heures : HH:mm (24 h). Durée en heures (ex : 4 ou 2.5). -->
+    <add key="Reservation.OuvertureHeure" value="08:00" />
+    <add key="Reservation.FermetureHeure" value="20:00" />
+    <add key="Reservation.DureeMaxHeures" value="4" />
   </appSettings>
 
 </configuration>

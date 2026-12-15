@@ -19,9 +19,9 @@ namespace ITStudentLibrary.Forms
             _authController = new AuthController();
         }
 
-        // ----------------------------------------------------------------
+    
         //  Événements
-        // ----------------------------------------------------------------
+        
 
         private void FrmConnexion_Load(object sender, EventArgs e)
         {
@@ -54,6 +54,11 @@ namespace ITStudentLibrary.Forms
                 // Si la session est ouverte après la saisie du code
                 if (Models.SessionCourante.Instance.EstValide())
                 {
+                    // SPRINT2 : on nettoie l'écran avant de le cacher, pour qu'au
+                    // retour (déconnexion) il ne reste ni mot de passe ni ancien message.
+                    txtMotDePasse.Clear();
+                    MasquerErreur();
+
                     var frmPrincipal = new FrmPrincipal();
                     frmPrincipal.Show();
                     this.Hide();
@@ -68,9 +73,9 @@ namespace ITStudentLibrary.Forms
                 Application.Exit();
         }
 
-        // ----------------------------------------------------------------
+    
         //  Affichage des règles du mot de passe sous le champ (BF-03 V)
-        // ----------------------------------------------------------------
+    
 
         private void txtMotDePasse_TextChanged(object sender, EventArgs e)
         {
@@ -84,9 +89,34 @@ namespace ITStudentLibrary.Forms
             lblRegleChiffre.ForeColor = okNum ? System.Drawing.Color.Green : System.Drawing.Color.Gray;
         }
 
-        // ----------------------------------------------------------------
+    
+        //  SPRINT2 (BF-11) : retour après déconnexion ou expiration
+    
+
+        /// <summary>
+        /// SPRINT2 (BF-11) : remet l'écran de connexion à zéro et l'affiche,
+        /// avec un petit message pour expliquer pourquoi on est revenu ici
+        /// ("Session expirée", "Vous êtes déconnecté"...).
+        /// On vide aussi le mot de passe : il ne doit jamais rester à l'écran.
+        /// </summary>
+        public void PreparerNouvelleConnexion(string message)
+        {
+            txtMotDePasse.Clear();
+            txtIdentifiant.Clear();
+
+            if (string.IsNullOrWhiteSpace(message))
+                MasquerErreur();
+            else
+                AfficherErreur(message);
+
+            Show();
+            Activate();
+            txtIdentifiant.Focus();
+        }
+
+    
         //  Helpers
-        // ----------------------------------------------------------------
+        
 
         private void AfficherErreur(string message)
         {

@@ -27,13 +27,25 @@ namespace ITStudentLibrary.Forms
             this.tsmiAdmin             = new System.Windows.Forms.ToolStripMenuItem();
             this.tsmiTableauBord       = new System.Windows.Forms.ToolStripMenuItem();
             this.lblBienvenue          = new System.Windows.Forms.Label();
+
+            // SPRINT2 : nouveaux éléments du menu (places de révision + déconnexion)
+            // et timer d'inactivité (BF-11).
+            this.components             = new System.ComponentModel.Container();
+            this.tsmiPlaces             = new System.Windows.Forms.ToolStripMenuItem();
+            this.tsmiConsulterPlaces    = new System.Windows.Forms.ToolStripMenuItem();
+            this.tsmiReserverPlace      = new System.Windows.Forms.ToolStripMenuItem();
+            this.tsmiSeparateurPlaces   = new System.Windows.Forms.ToolStripSeparator();
+            this.tsmiGererSallesPlaces  = new System.Windows.Forms.ToolStripMenuItem();
+            this.tsmiSeDeconnecter      = new System.Windows.Forms.ToolStripMenuItem();
+            this.timerInactivite        = new System.Windows.Forms.Timer(this.components);
+
             this.menuStrip1.SuspendLayout();
             this.SuspendLayout();
 
             // menuStrip1
             this.menuStrip1.Items.AddRange(new System.Windows.Forms.ToolStripItem[] {
-                this.tsmiComptes, this.tsmiBibliotheque,
-                this.tsmiEmprunts, this.tsmiAdmin
+                this.tsmiComptes, this.tsmiPlaces, this.tsmiBibliotheque,
+                this.tsmiEmprunts, this.tsmiAdmin, this.tsmiSeDeconnecter
             });
             this.menuStrip1.Location = new System.Drawing.Point(0, 0);
             this.menuStrip1.Name     = "menuStrip1";
@@ -50,8 +62,34 @@ namespace ITStudentLibrary.Forms
             this.tsmiCreerCompte.Text   = "Créer un compte...";
             this.tsmiCreerCompte.Click += new System.EventHandler(this.tsmiCreerCompte_Click);
 
-            this.tsmiDeconnexion.Text   = "Déconnexion";
+            // SPRINT2 (BF-11) : libellé aligné sur le backlog
+            this.tsmiDeconnexion.Text   = "Se déconnecter";
             this.tsmiDeconnexion.Click += new System.EventHandler(this.tsmiDeconnexion_Click);
+
+            // ---- SPRINT2 : menu Places de révision (BF-20, BF-21, BF-28) ----
+            this.tsmiPlaces.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
+                this.tsmiConsulterPlaces, this.tsmiReserverPlace,
+                this.tsmiSeparateurPlaces, this.tsmiGererSallesPlaces
+            });
+            this.tsmiPlaces.Text = "Places de révision";
+
+            this.tsmiConsulterPlaces.Text   = "Consulter les places...";
+            this.tsmiConsulterPlaces.Click += new System.EventHandler(this.tsmiConsulterPlaces_Click);
+
+            this.tsmiReserverPlace.Text   = "Réserver une place...";
+            this.tsmiReserverPlace.Click += new System.EventHandler(this.tsmiReserverPlace_Click);
+
+            this.tsmiGererSallesPlaces.Text   = "Gérer les salles et les places...";
+            this.tsmiGererSallesPlaces.Click += new System.EventHandler(this.tsmiGererSallesPlaces_Click);
+
+            // ---- SPRINT2 (BF-11) : "Se déconnecter" toujours visible, à droite ----
+            this.tsmiSeDeconnecter.Alignment = System.Windows.Forms.ToolStripItemAlignment.Right;
+            this.tsmiSeDeconnecter.Text      = "Se déconnecter";
+            this.tsmiSeDeconnecter.Click    += new System.EventHandler(this.tsmiDeconnexion_Click);
+
+            // ---- SPRINT2 (BF-11) : contrôle d'inactivité toutes les 30 secondes ----
+            this.timerInactivite.Interval = 30000;
+            this.timerInactivite.Tick    += new System.EventHandler(this.timerInactivite_Tick);
 
             this.tsmiQuitter.Text   = "Quitter";
             this.tsmiQuitter.Click += new System.EventHandler(this.tsmiQuitter_Click);
@@ -114,6 +152,7 @@ namespace ITStudentLibrary.Forms
             this.Text            = "IT Student Library";
             this.StartPosition   = System.Windows.Forms.FormStartPosition.CenterScreen;
             this.Load           += new System.EventHandler(this.FrmPrincipal_Load);
+            this.FormClosed     += new System.Windows.Forms.FormClosedEventHandler(this.FrmPrincipal_FormClosed);
             this.menuStrip1.ResumeLayout(false);
             this.menuStrip1.PerformLayout();
             this.ResumeLayout(false);
@@ -135,5 +174,14 @@ namespace ITStudentLibrary.Forms
         private System.Windows.Forms.ToolStripMenuItem    tsmiAdmin;
         private System.Windows.Forms.ToolStripMenuItem    tsmiTableauBord;
         private System.Windows.Forms.Label                lblBienvenue;
+
+        // SPRINT2
+        private System.Windows.Forms.ToolStripMenuItem    tsmiPlaces;
+        private System.Windows.Forms.ToolStripMenuItem    tsmiConsulterPlaces;
+        private System.Windows.Forms.ToolStripMenuItem    tsmiReserverPlace;
+        private System.Windows.Forms.ToolStripSeparator   tsmiSeparateurPlaces;
+        private System.Windows.Forms.ToolStripMenuItem    tsmiGererSallesPlaces;
+        private System.Windows.Forms.ToolStripMenuItem    tsmiSeDeconnecter;
+        private System.Windows.Forms.Timer                timerInactivite;
     }
 }
