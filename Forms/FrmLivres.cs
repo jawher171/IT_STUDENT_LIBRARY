@@ -206,7 +206,10 @@ namespace ITStudentLibrary.Forms
             var ex = (Exemplaire)dgvExemplaires.SelectedRows[0].Tag;
             if (ex.Id > 0 && !ex.EstDisponible)
             {
-                AfficherErreur(string.Format("L'exemplaire « {0} » est emprunté : impossible de le retirer.", ex.Code));
+                // SPRINT4 (BF-32) : un exemplaire "Réservé" est mis de côté pour un étudiant.
+                AfficherErreur(string.Format(ex.EstReserve
+                        ? "L'exemplaire « {0} » est réservé pour un étudiant : impossible de le retirer."
+                        : "L'exemplaire « {0} » est emprunté : impossible de le retirer.", ex.Code));
                 return;
             }
 

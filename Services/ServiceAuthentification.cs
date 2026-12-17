@@ -167,6 +167,11 @@ namespace ITStudentLibrary.Services
                 if (utilisateur == null)
                     return (false, "Erreur interne : utilisateur introuvable.");
 
+                // SPRINT4 (BF-60) : compte désactivé par l'administrateur entre la
+                // saisie du mot de passe et celle du code : pas de session.
+                if (!utilisateur.Actif)
+                    return (false, "Aucun code valide en attente. Veuillez vous reconnecter.");
+
                 SessionCourante.Instance.Ouvrir(utilisateur);
 
                 return (true, null);

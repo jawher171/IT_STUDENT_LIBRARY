@@ -171,6 +171,7 @@ namespace ITStudentLibrary.Controllers
         /// <summary>
         /// Supprime un livre et ses exemplaires. Refusé si un exemplaire est
         /// emprunté ou si le livre a un historique de prêts.
+        /// SPRINT4 (BF-37) : refusé aussi si le livre a des réservations.
         /// </summary>
         public (bool Succes, string Message) SupprimerLivre(int livreId)
         {

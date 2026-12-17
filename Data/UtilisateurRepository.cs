@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
 using ITStudentLibrary.Models;
@@ -226,6 +227,147 @@ namespace ITStudentLibrary.Data
             using (var cmd = new SqlCommand(sql, cx))
             {
                 cmd.Parameters.Add("@id", SqlDbType.Int).Value = utilisateurId;
+                cmd.ExecuteNonQuery();
+            }
+        }
+
+        // ----------------------------------------------------------------
+        //  SPRINT4 (BF-60) : gestion des utilisateurs par l'administrateur
+        // ----------------------------------------------------------------
+
+        /// <summary>
+        /// SPRINT4 (BF-60) : liste des utilisateurs pour l'écran d'administration,
+        /// filtrée par un texte (nom, email ou matricule, "contient") et/ou un rôle.
+        /// Le hash du mot de passe n'est PAS lu : l'écran n'en a aucun besoin.
+        /// motif : déjà échappé pour LIKE (ReglesLivre.MotifContient), ou null.
+        /// </summary>
+        public List<Utilisateur> Lister(string motif, Role? role)
+        {
+            const string sql = @"
+                SELECT id, nom, email, matricule, role, actif, dateCreation,
+                       nombreEchecs, dateFinBlocage
+                FROM   dbo.UTILISATEUR
+                WHERE  (@motif IS NULL
+                        OR nom       LIKE @motif ESCAPE N'\'
+                        OR email     LIKE @motif ESCAPE N'\'
+                        OR matricule LIKE @motif ESCAPE N'\')
+                  AND  (@role IS NULL OR role = @role)
+                ORDER BY nom, matricule";
+
+            var liste = new List<Utilisateur>();
+            using (var cx = DatabaseHelper.CreerConnexion())
+            using (var cmd = new SqlCommand(sql, cx))
+            {
+                cmd.Parameters.Add("@motif", SqlDbType.NVarChar, 512).Value =
+                    (object)motif ?? DBNull.Value;
+                cmd.Parameters.Add("@role", SqlDbType.NVarChar, 20).Value =
+                    role.HasValue ? (object)role.Value.ToString() : DBNull.Value;
+
+                using (var dr = cmd.ExecuteReader())
+                {
+                    while (dr.Read())
+                    {
+                        liste.Add(new Utilisateur
+                        {
+                            Id             = dr.GetInt32(0),
+                            Nom            = dr.GetString(1),
+                            Email          = dr.GetString(2),
+                            Matricule      = dr.GetString(3),
+                            MotDePasseHash = null,
+                            Role           = (Role)Enum.Parse(typeof(Role), dr.GetString(4)),
+                            Actif          = dr.GetBoolean(5),
+                            DateCreation   = dr.GetDateTime(6),
+                            NombreEchecs   = dr.GetInt32(7),
+                            DateFinBlocage = dr.IsDBNull(8) ? (DateTime?)null : dr.GetDateTime(8)
+                        });
+                    }
+                }
+            }
+            return liste;
+        }
+
+        /// <summary>
+        /// SPRINT4 (BF-60) : nombre d'administrateurs actifs, en verrouillant ces
+        /// lignes jusqu'à la fin de la transaction. Deux administrateurs qui se
+        /// rétrogradent l'un l'autre au même instant passent donc l'un après
+        /// l'autre : il reste toujours au moins un administrateur actif.
+        /// À appeler AVANT de verrouiller l'utilisateur visé (même ordre partout).
+        /// </summary>
+        public int CompterAdministrateursActifs(SqlConnection cx, SqlTransaction tx)
+        {
+            const string sql = @"
+                SELECT COUNT(1)
+                FROM   dbo.UTILISATEUR WITH (UPDLOCK, HOLDLOCK)
+                WHERE  role = N'Administrateur' AND actif = 1";
+
+            using (var cmd = new SqlCommand(sql, cx, tx))
+            {
+                return (int)cmd.ExecuteScalar();
+            }
+        }
+
+        /// <summary>SPRINT4 (BF-60) : l'utilisateur, verrouillé jusqu'à la fin de la transaction.</summary>
+        public Utilisateur ChercherPourMiseAJour(SqlConnection cx, SqlTransaction tx, int id)
+        {
+            const string sql = @"
+                SELECT id, nom, email, matricule, motDePasseHash, role, actif, dateCreation,
+                       nombreEchecs, dateFinBlocage
+                FROM   dbo.UTILISATEUR WITH (UPDLOCK, HOLDLOCK)
+                WHERE  id = @id";
+
+            using (var cmd = new SqlCommand(sql, cx, tx))
+            {
+                cmd.Parameters.Add("@id", SqlDbType.Int).Value = id;
+                using (var dr = cmd.ExecuteReader(CommandBehavior.SingleRow))
+                {
+                    if (dr.Read())
+                        return Mapper(dr);
+                }
+            }
+            return null;
+        }
+
+        /// <summary>SPRINT4 (BF-60) : nouveau rôle (pris en compte à la prochaine connexion).</summary>
+        public void ChangerRole(SqlConnection cx, SqlTransaction tx, int id, Role role)
+        {
+            const string sql = "UPDATE dbo.UTILISATEUR SET role = @role WHERE id = @id";
+
+            using (var cmd = new SqlCommand(sql, cx, tx))
+            {
+                cmd.Parameters.Add("@role", SqlDbType.NVarChar, 20).Value = role.ToString();
+                cmd.Parameters.Add("@id",   SqlDbType.Int).Value          = id;
+                cmd.ExecuteNonQuery();
+            }
+        }
+
+        /// <summary>SPRINT4 (BF-60) : active ou désactive le compte (jamais de suppression).</summary>
+        public void ChangerActif(SqlConnection cx, SqlTransaction tx, int id, bool actif)
+        {
+            const string sql = "UPDATE dbo.UTILISATEUR SET actif = @actif WHERE id = @id";
+
+            using (var cmd = new SqlCommand(sql, cx, tx))
+            {
+                cmd.Parameters.Add("@actif", SqlDbType.Bit).Value = actif;
+                cmd.Parameters.Add("@id",    SqlDbType.Int).Value = id;
+                cmd.ExecuteNonQuery();
+            }
+        }
+
+        /// <summary>
+        /// SPRINT4 (BF-60) : débloquer = nombreEchecs à 0 et dateFinBlocage à NULL
+        /// (même effet que ReinitialiserEchecs, mais dans la transaction de l'appelant).
+        /// </summary>
+        public void Debloquer(SqlConnection cx, SqlTransaction tx, int id)
+        {
+            const string sql = @"
+                UPDATE dbo.UTILISATEUR
+                SET    nombreEchecs   = 0,
+                       dateFinBlocage = NULL
+                WHERE  id = @id";
+
+            using (var cmd = new SqlCommand(sql, cx, tx))
+            {
+                cmd.Parameters.Add("@id", SqlDbType.Int).Value = id;
                 cmd.ExecuteNonQuery();
             }
         }

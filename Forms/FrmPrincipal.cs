@@ -13,6 +13,8 @@ namespace ITStudentLibrary.Forms
     /// timer qui surveille l'inactivité (BF-11).
     /// SPRINT3 : catalogue, gestion des livres, prêts et "Mes réservations",
     /// selon MatriceRoles.
+    /// SPRINT4 : menu Administration (gérer les utilisateurs, tableau de bord) ;
+    /// "Mes réservations" couvre les places et les livres.
     /// </summary>
     public partial class FrmPrincipal : Form
     {
@@ -86,9 +88,13 @@ namespace ITStudentLibrary.Forms
             tsmiGererEmprunts.Visible   = pretsRetours;
             tsmiEmprunts.Visible        = pretsRetours;
 
-            // Entrées Sprint 4 : toujours désactivées (placeholders)
-            tsmiGererReservations.Enabled = false;
-            tsmiTableauBord.Enabled       = false;
+            // SPRINT4 : administration (BF-60, BF-61), selon MatriceRoles.
+            bool gestionUtilisateurs = MatriceRoles.Autorise(role, MatriceRoles.GestionUtilisateurs);
+            bool tableauDeBord       = MatriceRoles.Autorise(role, MatriceRoles.TableauDeBord);
+
+            tsmiGererUtilisateurs.Visible = gestionUtilisateurs;
+            tsmiTableauBord.Visible       = tableauDeBord;
+            tsmiAdmin.Visible             = gestionUtilisateurs || tableauDeBord;
         }
 
         // ----------------------------------------------------------------
@@ -246,9 +252,29 @@ namespace ITStudentLibrary.Forms
                 frm.ShowDialog(this);
         }
 
-        // Entrée désactivée Sprint 4 (ne rien faire)
-        private void tsmiGererReservations_Click(object sender, EventArgs e) { }
-        private void tsmiTableauBord_Click(object sender, EventArgs e) { }
+        // ----------------------------------------------------------------
+        //  SPRINT4 : administration
+        // ----------------------------------------------------------------
+
+        /// <summary>SPRINT4 (BF-60) : gestion des utilisateurs et des rôles.</summary>
+        private void tsmiGererUtilisateurs_Click(object sender, EventArgs e)
+        {
+            if (!VerifierAvantOuverture(MatriceRoles.GestionUtilisateurs))
+                return;
+
+            using (var frm = new FrmUtilisateurs())
+                frm.ShowDialog(this);
+        }
+
+        /// <summary>SPRINT4 (BF-61) : tableau de bord.</summary>
+        private void tsmiTableauBord_Click(object sender, EventArgs e)
+        {
+            if (!VerifierAvantOuverture(MatriceRoles.TableauDeBord))
+                return;
+
+            using (var frm = new FrmTableauDeBord())
+                frm.ShowDialog(this);
+        }
 
         // ----------------------------------------------------------------
         //  Helpers

@@ -14,16 +14,29 @@ namespace ITStudentLibrary.Forms
     /// annulées) restent visibles en gris si on coche la case, sans action.
     /// Le contrôleur et le service revérifient tout (propriétaire = utilisateur
     /// de la session, statut, créneau pas commencé).
+    /// SPRINT4 (BF-33 V + C) : onglet "Livres" avec les réservations de livres
+    /// (titre, statut, position dans la file) et un bouton "Annuler", actif
+    /// seulement pour une réservation active (EnAttente ou Attribuée).
     /// </summary>
     public partial class FrmMesReservations : Form
     {
-        private readonly PlaceController _placeController;
-        private List<ReservationPlace>   _reservations = new List<ReservationPlace>();
+        private readonly PlaceController       _placeController;
+        private readonly ReservationController _reservationController;          // SPRINT4
+        private List<ReservationPlace>         _reservations = new List<ReservationPlace>();
+        private List<ReservationLivre>         _reservationsLivres = new List<ReservationLivre>(); // SPRINT4
 
         public FrmMesReservations()
         {
             InitializeComponent();
-            _placeController = new PlaceController();
+            _placeController       = new PlaceController();
+            _reservationController = new ReservationController();
+
+            // SPRINT4 (BF-33) : grille des réservations de livres.
+            StyleGrille.Configurer(dgvLivres);
+            StyleGrille.AjouterColonne(dgvLivres, "colTitre",    "Titre",               260);
+            StyleGrille.AjouterColonne(dgvLivres, "colDemande",  "Demandée le",          110);
+            StyleGrille.AjouterColonne(dgvLivres, "colStatutL",  "Statut",               110);
+            StyleGrille.AjouterColonne(dgvLivres, "colPosition", "Position dans la file", 120);
 
             StyleGrille.Configurer(dgvReservations);
             StyleGrille.AjouterColonne(dgvReservations, "colDate",   "Date",   90);
@@ -41,6 +54,16 @@ namespace ITStudentLibrary.Forms
                 return;
 
             ChargerReservations();
+            ChargerReservationsLivres();   // SPRINT4 (BF-33)
+        }
+
+        /// <summary>SPRINT4 : le message du bas suit l'onglet affiché.</summary>
+        private void tabReservations_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            if (tabReservations.SelectedTab == tabLivres)
+                RemplirGrilleLivres();
+            else
+                RemplirGrille();
         }
 
         // ----------------------------------------------------------------
@@ -94,6 +117,10 @@ namespace ITStudentLibrary.Forms
             }
             dgvReservations.ClearSelection();
             MettreAJourBoutons();
+
+            // SPRINT4 : le message du bas ne concerne que l'onglet affiché.
+            if (tabReservations.SelectedTab != tabPlaces)
+                return;
 
             int nb = _reservations.Count(r => r.EstModifiable(maintenant));
             if (nb == 0)
@@ -180,6 +207,121 @@ namespace ITStudentLibrary.Forms
                 AfficherSucces(resultat.Message);
             else
                 AfficherErreur(resultat.Message);
+        }
+
+        // ----------------------------------------------------------------
+        //  SPRINT4 (BF-33) : réservations de livres
+        // ----------------------------------------------------------------
+
+        private void ChargerReservationsLivres()
+        {
+            var resultat = _reservationController.ListerMesReservationsLivres();
+            if (!resultat.Succes)
+            {
+                AfficherErreur(resultat.Message);
+                _reservationsLivres = new List<ReservationLivre>();
+            }
+            else
+            {
+                _reservationsLivres = resultat.Reservations;
+            }
+            RemplirGrilleLivres();
+        }
+
+        /// <summary>
+        /// Les réservations actives d'abord (le service les renvoie déjà dans
+        /// cet ordre), puis l'historique si la case est cochée (en gris).
+        /// </summary>
+        private void RemplirGrilleLivres()
+        {
+            dgvLivres.Rows.Clear();
+            foreach (ReservationLivre r in _reservationsLivres)
+            {
+                if (!r.EstActive && !chkHistoriqueLivres.Checked)
+                    continue;
+
+                int i = dgvLivres.Rows.Add(
+                    r.TitreLivre,
+                    r.DateDemande.ToString("dd/MM/yyyy HH:mm"),
+                    r.Statut,
+                    r.EstEnAttente ? r.PositionFile.ToString() : "-");
+                DataGridViewRow ligne = dgvLivres.Rows[i];
+                ligne.Tag = r;
+
+                if (!r.EstActive)
+                {
+                    StyleGrille.GriserLigne(ligne);
+                }
+                else if (r.EstAttribuee)
+                {
+                    ligne.Cells["colStatutL"].Style.BackColor = StyleGrille.FondLibre;
+                    ligne.Cells["colStatutL"].Style.ForeColor = StyleGrille.TexteLibre;
+                }
+            }
+            dgvLivres.ClearSelection();
+            MettreAJourBoutonLivre();
+
+            if (tabReservations.SelectedTab != tabLivres)
+                return;
+
+            int nbActives = _reservationsLivres.Count(r => r.EstActive);
+            int nbAttribuees = _reservationsLivres.Count(r => r.EstAttribuee);
+            if (nbActives == 0)
+                AfficherInfo("Vous n'avez aucune réservation de livre en cours.");
+            else
+                AfficherInfo(string.Format(
+                    "{0} réservation(s) de livre en cours, dont {1} attribuée(s) : l'exemplaire vous attend au comptoir de prêt.",
+                    nbActives, nbAttribuees));
+        }
+
+        private void chkHistoriqueLivres_CheckedChanged(object sender, EventArgs e)
+        {
+            RemplirGrilleLivres();
+        }
+
+        private void dgvLivres_SelectionChanged(object sender, EventArgs e)
+        {
+            MettreAJourBoutonLivre();
+        }
+
+        private void MettreAJourBoutonLivre()
+        {
+            ReservationLivre r = ReservationLivreSelectionnee();
+            btnAnnulerLivre.Enabled = r != null && r.EstActive;
+        }
+
+        private void BtnAnnulerLivre_Click(object sender, EventArgs e)
+        {
+            ReservationLivre r = ReservationLivreSelectionnee();
+            if (r == null || !r.EstActive)
+            {
+                AfficherErreur("Sélectionnez d'abord une réservation en cours.");
+                return;
+            }
+
+            var choix = MessageBox.Show(
+                string.Format("Annuler votre réservation du livre « {0} » ?{1}", r.TitreLivre,
+                    r.EstAttribuee ? "\nL'exemplaire mis de côté pour vous sera donné au suivant de la file." : ""),
+                "Annuler la réservation", MessageBoxButtons.YesNo, MessageBoxIcon.Question,
+                MessageBoxDefaultButton.Button2);
+            if (choix != DialogResult.Yes)
+                return;
+
+            btnAnnulerLivre.Enabled = false;
+            var resultat = _reservationController.AnnulerReservationLivre(r.Id);
+            ChargerReservationsLivres();
+
+            if (resultat.Succes)
+                AfficherSucces(resultat.Message);
+            else
+                AfficherErreur(resultat.Message);
+        }
+
+        private ReservationLivre ReservationLivreSelectionnee()
+        {
+            return dgvLivres.SelectedRows.Count > 0
+                ? dgvLivres.SelectedRows[0].Tag as ReservationLivre
+                : null;
         }
 
         // ----------------------------------------------------------------

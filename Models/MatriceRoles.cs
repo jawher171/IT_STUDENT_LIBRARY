@@ -2,6 +2,7 @@ namespace ITStudentLibrary.Models
 {
     /// <summary>
     /// SPRINT3 (NF-05) : qui a le droit d'utiliser quel écran du Sprint 3.
+    /// SPRINT4 : mêmes règles pour les écrans du Sprint 4.
     /// C'est le SEUL endroit à modifier pour changer ces droits : le menu
     /// principal, la garde de chaque formulaire et chaque méthode de contrôleur
     /// lisent ces listes (défense en profondeur).
@@ -38,6 +39,24 @@ namespace ITStudentLibrary.Models
         public static Role[] MesReservations
         {
             get { return new[] { Role.Etudiant }; }
+        }
+
+        /// <summary>SPRINT4 (BF-32, BF-33) : réserver un livre / annuler sa réservation.</summary>
+        public static Role[] ReservationLivres
+        {
+            get { return new[] { Role.Etudiant }; }
+        }
+
+        /// <summary>SPRINT4 (BF-60) : gestion des utilisateurs et des rôles.</summary>
+        public static Role[] GestionUtilisateurs
+        {
+            get { return new[] { Role.Administrateur }; }
+        }
+
+        /// <summary>SPRINT4 (BF-61) : tableau de bord.</summary>
+        public static Role[] TableauDeBord
+        {
+            get { return new[] { Role.Administrateur }; }
         }
 
         /// <summary>Le rôle donné fait-il partie de la liste ?</summary>

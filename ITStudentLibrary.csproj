@@ -18,6 +18,8 @@
 
   <ItemGroup>
     <Reference Include="System.Configuration" />
+    <!-- SPRINT4 (BF-61) : graphiques du tableau de bord (fourni avec .NET Framework) -->
+    <Reference Include="System.Windows.Forms.DataVisualization" />
   </ItemGroup>
 
   <ItemGroup>

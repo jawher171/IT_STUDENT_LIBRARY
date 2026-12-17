@@ -1,6 +1,7 @@
 namespace ITStudentLibrary.Forms
 {
     // SPRINT3 (BF-31) : designer de la fiche d'un livre (lecture seule).
+    // SPRINT4 (BF-32) : bouton "Réserver" (étudiant) et état de sa réservation.
     partial class FrmFicheLivre
     {
         private System.ComponentModel.IContainer components = null;
@@ -26,6 +27,8 @@ namespace ITStudentLibrary.Forms
             this.lblResumeLibelle    = new System.Windows.Forms.Label();
             this.txtResume           = new System.Windows.Forms.TextBox();
             this.btnFermer           = new System.Windows.Forms.Button();
+            this.btnReserver         = new System.Windows.Forms.Button();   // SPRINT4
+            this.lblReservation      = new System.Windows.Forms.Label();    // SPRINT4
             this.SuspendLayout();
 
             var gras = new System.Drawing.Font("Segoe UI", 9.5F, System.Drawing.FontStyle.Bold);
@@ -88,7 +91,22 @@ namespace ITStudentLibrary.Forms
             this.txtResume.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
             this.txtResume.BackColor  = System.Drawing.Color.White;
 
-            this.btnFermer.Location     = new System.Drawing.Point(385, 418);
+            // SPRINT4 (BF-32) : état de la réservation de l'étudiant (vide sinon).
+            this.lblReservation.AutoSize  = false;
+            this.lblReservation.Font      = gras;
+            this.lblReservation.Location  = new System.Drawing.Point(20, 412);
+            this.lblReservation.Size      = new System.Drawing.Size(480, 40);
+            this.lblReservation.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            this.lblReservation.Text      = "";
+
+            // SPRINT4 (BF-32) : visible pour l'étudiant seulement (réglé au Load).
+            this.btnReserver.Location = new System.Drawing.Point(20, 460);
+            this.btnReserver.Size     = new System.Drawing.Size(150, 32);
+            this.btnReserver.Text     = "Réserver";
+            this.btnReserver.Visible  = false;
+            this.btnReserver.Click   += new System.EventHandler(this.BtnReserver_Click);
+
+            this.btnFermer.Location     = new System.Drawing.Point(385, 460);
             this.btnFermer.Size         = new System.Drawing.Size(115, 32);
             this.btnFermer.Text         = "Fermer";
             this.btnFermer.DialogResult = System.Windows.Forms.DialogResult.Cancel;
@@ -96,13 +114,14 @@ namespace ITStudentLibrary.Forms
             // FrmFicheLivre
             this.AutoScaleDimensions = new System.Drawing.SizeF(7F, 15F);
             this.AutoScaleMode       = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize          = new System.Drawing.Size(520, 465);
+            this.ClientSize          = new System.Drawing.Size(520, 507);
             this.Font                = new System.Drawing.Font("Segoe UI", 9.5F);
             this.Controls.AddRange(new System.Windows.Forms.Control[] {
                 this.lblTitreLivre, this.lblAuteurLibelle, this.lblAuteur,
                 this.lblIsbnLibelle, this.lblIsbn, this.lblCategorieLibelle, this.lblCategorie,
                 this.lblLocalisationLibelle, this.lblLocalisation, this.lblDisponibilite,
-                this.lblResumeLibelle, this.txtResume, this.btnFermer
+                this.lblResumeLibelle, this.txtResume, this.lblReservation,
+                this.btnReserver, this.btnFermer
             });
             this.AcceptButton    = this.btnFermer;
             this.CancelButton    = this.btnFermer;
@@ -129,5 +148,7 @@ namespace ITStudentLibrary.Forms
         private System.Windows.Forms.Label   lblResumeLibelle;
         private System.Windows.Forms.TextBox txtResume;
         private System.Windows.Forms.Button  btnFermer;
+        private System.Windows.Forms.Button  btnReserver;     // SPRINT4
+        private System.Windows.Forms.Label   lblReservation;  // SPRINT4
     }
 }

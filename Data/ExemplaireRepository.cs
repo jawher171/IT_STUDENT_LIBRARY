@@ -69,6 +69,25 @@ namespace ITStudentLibrary.Data
         }
 
         /// <summary>
+        /// SPRINT4 (BF-32) : livre de l'exemplaire qui porte ce code, lu SANS
+        /// verrou. Sert seulement à verrouiller le LIVRE en premier (même ordre
+        /// de verrous partout : livre, puis exemplaires / réservations, ce qui
+        /// évite les interblocages). livreId ne change jamais pour un exemplaire.
+        /// Null si le code est inconnu.
+        /// </summary>
+        public int? ChercherLivreIdParCode(SqlConnection cx, SqlTransaction tx, string code)
+        {
+            const string sql = "SELECT livreId FROM dbo.EXEMPLAIRE WHERE code = @code";
+
+            using (var cmd = new SqlCommand(sql, cx, tx))
+            {
+                cmd.Parameters.Add("@code", SqlDbType.NVarChar, 30).Value = code;
+                object res = cmd.ExecuteScalar();
+                return res == null || res == DBNull.Value ? (int?)null : Convert.ToInt32(res);
+            }
+        }
+
+        /// <summary>
         /// Un AUTRE exemplaire porte-t-il déjà ce code ? (L'index unique reste
         /// le dernier filet de sécurité si deux postes créent le même code.)
         /// </summary>
@@ -100,7 +119,7 @@ namespace ITStudentLibrary.Data
             }
         }
 
-        /// <summary>SPRINT3 (BF-34) : passe l'exemplaire à Disponible ou Emprunté.</summary>
+        /// <summary>SPRINT3 (BF-34) : passe l'exemplaire à Disponible ou Emprunté (SPRINT4 : ou Réservé).</summary>
         public void ChangerStatut(SqlConnection cx, SqlTransaction tx, int id, string statut)
         {
             const string sql = "UPDATE dbo.EXEMPLAIRE SET statut = @statut WHERE id = @id";
