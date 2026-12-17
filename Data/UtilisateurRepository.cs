@@ -37,6 +37,31 @@ namespace ITStudentLibrary.Data
             return null;
         }
 
+        /// <summary>
+        /// SPRINT3 (BF-34) : recherche un utilisateur par son matricule seulement
+        /// (saisi au comptoir de prêt). Null s'il n'existe pas.
+        /// </summary>
+        public Utilisateur ChercherParMatricule(string matricule)
+        {
+            const string sql = @"
+                SELECT id, nom, email, matricule, motDePasseHash, role, actif, dateCreation,
+                       nombreEchecs, dateFinBlocage
+                FROM   dbo.UTILISATEUR
+                WHERE  matricule = @matricule";
+
+            using (var cx = DatabaseHelper.CreerConnexion())
+            using (var cmd = new SqlCommand(sql, cx))
+            {
+                cmd.Parameters.Add("@matricule", SqlDbType.NVarChar, 30).Value = matricule;
+                using (var dr = cmd.ExecuteReader(CommandBehavior.SingleRow))
+                {
+                    if (dr.Read())
+                        return Mapper(dr);
+                }
+            }
+            return null;
+        }
+
         /// <summary>Recherche un utilisateur par son identifiant primaire.</summary>
         public Utilisateur ChercherParId(int id)
         {

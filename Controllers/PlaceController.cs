@@ -307,6 +307,66 @@ namespace ITStudentLibrary.Controllers
             return _serviceReservation.Reserver(reservation);
         }
 
+        // ================================================================
+        //  SPRINT3 (BF-23) : mes réservations — Étudiant uniquement
+        // ================================================================
+
+        /// <summary>
+        /// SPRINT3 (BF-23) : les réservations de l'étudiant CONNECTÉ (id lu dans
+        /// la session, jamais dans le formulaire).
+        /// </summary>
+        public (bool Succes, string Message, List<ReservationPlace> Reservations) ListerMesReservations()
+        {
+            var acces = _authController.VerifierAcces(MatriceRoles.MesReservations);
+            if (!acces.Autorise)
+                return (false, acces.Message, new List<ReservationPlace>());
+
+            int uid = SessionCourante.Instance.UtilisateurId;
+            return Executer(() => new ReservationPlaceRepository().ListerParUtilisateur(uid),
+                new List<ReservationPlace>());
+        }
+
+        /// <summary>
+        /// SPRINT3 (BF-23) : nouveau créneau (même place) pour une réservation de
+        /// l'étudiant connecté. Le créneau repasse par les règles du Sprint 2
+        /// (horaires d'ouverture, durée max, pas dans le passé), puis le service
+        /// refait le contrôle de chevauchement en transaction.
+        /// </summary>
+        public (bool Succes, bool Conflit, string Message) ModifierReservation(
+            int reservationId, DateTime date, TimeSpan heureDebut, TimeSpan heureFin)
+        {
+            var acces = _authController.VerifierAcces(MatriceRoles.MesReservations);
+            if (!acces.Autorise)
+                return (false, false, acces.Message);
+
+            if (reservationId <= 0)
+                return (false, false, "Sélectionnez d'abord une réservation.");
+
+            TimeSpan debut = ReglesReservation.ArrondirMinute(heureDebut);
+            TimeSpan fin   = ReglesReservation.ArrondirMinute(heureFin);
+            DateTime maintenant = DateTime.Now;
+
+            string erreur = ReglesReservation.ValiderCreneau(date, debut, fin, maintenant);
+            if (erreur != null)
+                return (false, false, erreur);
+
+            return _serviceReservation.Modifier(reservationId, SessionCourante.Instance.UtilisateurId,
+                date.Date, debut, fin, maintenant);
+        }
+
+        /// <summary>SPRINT3 (BF-23) : annule une réservation de l'étudiant connecté.</summary>
+        public (bool Succes, string Message) AnnulerReservation(int reservationId)
+        {
+            var acces = _authController.VerifierAcces(MatriceRoles.MesReservations);
+            if (!acces.Autorise)
+                return (false, acces.Message);
+
+            if (reservationId <= 0)
+                return (false, "Sélectionnez d'abord une réservation.");
+
+            return _serviceReservation.Annuler(reservationId, SessionCourante.Instance.UtilisateurId, DateTime.Now);
+        }
+
         // ----------------------------------------------------------------
         //  Helpers
         // ----------------------------------------------------------------

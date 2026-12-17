@@ -11,6 +11,8 @@ namespace ITStudentLibrary.Forms
     /// Les entrées des sprints suivants sont présentes mais désactivées.
     /// SPRINT2 : ajout du menu "Places de révision", de "Se déconnecter" et du
     /// timer qui surveille l'inactivité (BF-11).
+    /// SPRINT3 : catalogue, gestion des livres, prêts et "Mes réservations",
+    /// selon MatriceRoles.
     /// </summary>
     public partial class FrmPrincipal : Form
     {
@@ -69,10 +71,22 @@ namespace ITStudentLibrary.Forms
             tsmiGererSallesPlaces.Visible = (role == Role.Administrateur);
             tsmiSeparateurPlaces.Visible  = (role == Role.Administrateur);
 
-            // Entrées Sprint 3+ : toujours désactivées (placeholders)
-            tsmiGererLivres.Enabled       = false;
-            tsmiGererEmplacement.Enabled  = false;
-            tsmiGererEmprunts.Enabled     = false;
+            // SPRINT3 : les droits viennent tous de MatriceRoles (un seul endroit
+            // à modifier). Cacher l'entrée n'est qu'un confort : chaque fenêtre et
+            // chaque méthode de contrôleur revérifie le rôle (NF-05).
+            bool catalogue       = MatriceRoles.Autorise(role, MatriceRoles.Catalogue);
+            bool gestionLivres   = MatriceRoles.Autorise(role, MatriceRoles.GestionLivres);
+            bool pretsRetours    = MatriceRoles.Autorise(role, MatriceRoles.PretsRetours);
+            bool mesReservations = MatriceRoles.Autorise(role, MatriceRoles.MesReservations);
+
+            tsmiCatalogue.Visible       = catalogue;
+            tsmiGererLivres.Visible     = gestionLivres;
+            tsmiBibliotheque.Visible    = catalogue || gestionLivres;
+            tsmiMesReservations.Visible = mesReservations;
+            tsmiGererEmprunts.Visible   = pretsRetours;
+            tsmiEmprunts.Visible        = pretsRetours;
+
+            // Entrées Sprint 4 : toujours désactivées (placeholders)
             tsmiGererReservations.Enabled = false;
             tsmiTableauBord.Enabled       = false;
         }
@@ -188,10 +202,51 @@ namespace ITStudentLibrary.Forms
             Application.Exit();
         }
 
-        // Entrées désactivées Sprint 3+ (ne rien faire)
-        private void tsmiGererLivres_Click(object sender, EventArgs e) { }
-        private void tsmiGererEmplacement_Click(object sender, EventArgs e) { }
-        private void tsmiGererEmprunts_Click(object sender, EventArgs e) { }
+        // ----------------------------------------------------------------
+        //  SPRINT3 : catalogue, livres, prêts, mes réservations
+        // ----------------------------------------------------------------
+
+        /// <summary>SPRINT3 (BF-30 / BF-31) : recherche dans le catalogue.</summary>
+        private void tsmiCatalogue_Click(object sender, EventArgs e)
+        {
+            if (!VerifierAvantOuverture(MatriceRoles.Catalogue))
+                return;
+
+            using (var frm = new FrmCatalogue())
+                frm.ShowDialog(this);
+        }
+
+        /// <summary>SPRINT3 (BF-37) : gestion des livres et exemplaires.</summary>
+        private void tsmiGererLivres_Click(object sender, EventArgs e)
+        {
+            if (!VerifierAvantOuverture(MatriceRoles.GestionLivres))
+                return;
+
+            using (var frm = new FrmLivres())
+                frm.ShowDialog(this);
+        }
+
+        /// <summary>SPRINT3 (BF-34) : prêts et retours.</summary>
+        private void tsmiGererEmprunts_Click(object sender, EventArgs e)
+        {
+            if (!VerifierAvantOuverture(MatriceRoles.PretsRetours))
+                return;
+
+            using (var frm = new FrmPrets())
+                frm.ShowDialog(this);
+        }
+
+        /// <summary>SPRINT3 (BF-23) : modifier / annuler mes réservations de place.</summary>
+        private void tsmiMesReservations_Click(object sender, EventArgs e)
+        {
+            if (!VerifierAvantOuverture(MatriceRoles.MesReservations))
+                return;
+
+            using (var frm = new FrmMesReservations())
+                frm.ShowDialog(this);
+        }
+
+        // Entrée désactivée Sprint 4 (ne rien faire)
         private void tsmiGererReservations_Click(object sender, EventArgs e) { }
         private void tsmiTableauBord_Click(object sender, EventArgs e) { }
 

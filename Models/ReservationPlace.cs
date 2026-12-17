@@ -4,8 +4,8 @@ namespace ITStudentLibrary.Models
 {
     /// <summary>
     /// SPRINT2 (BF-21) : réservation d'une place sur un créneau (table RESERVATION_PLACE).
-    /// Seuls deux statuts existent pour l'instant : "Active" et "Annulée".
-    /// L'annulation elle-même arrive au Sprint 3 (BF-23).
+    /// Seuls deux statuts existent : "Active" et "Annulée".
+    /// SPRINT3 (BF-23) : modification et annulation par l'étudiant.
     /// </summary>
     public class ReservationPlace
     {
@@ -19,6 +19,40 @@ namespace ITStudentLibrary.Models
         public TimeSpan HeureDebut    { get; set; }
         public TimeSpan HeureFin      { get; set; }
         public string   Statut        { get; set; }
+
+        // SPRINT3 (BF-23) : infos d'affichage pour "Mes réservations",
+        // remplies par jointure (pas des colonnes de RESERVATION_PLACE).
+        public string   NomSalle      { get; set; }
+        public string   NumeroPlace   { get; set; }
+
+        /// <summary>
+        /// SPRINT3 (BF-23) : l'étudiant peut-il encore modifier ou annuler ?
+        /// Il faut que la réservation soit active et que le créneau n'ait pas
+        /// encore commencé (règle partagée dans ReglesReservation).
+        /// </summary>
+        public bool EstModifiable(DateTime maintenant)
+        {
+            return Statut == StatutActive
+                && Services.ReglesReservation.VerifierAvantDebut(Date, HeureDebut, maintenant) == null;
+        }
+
+        /// <summary>SPRINT3 (BF-23) : nouveau créneau (même place).</summary>
+        public void Modifier(DateTime date, TimeSpan debut, TimeSpan fin)
+        {
+            Date       = date.Date;
+            HeureDebut = debut;
+            HeureFin   = fin;
+        }
+
+        /// <summary>
+        /// SPRINT3 (BF-23) : annulation. On ne supprime jamais la ligne : elle
+        /// passe au statut "Annulée" et ne bloque plus la place, puisque toutes
+        /// les requêtes de chevauchement / disponibilité ne regardent que "Active".
+        /// </summary>
+        public void Annuler()
+        {
+            Statut = StatutAnnulee;
+        }
 
         /// <summary>
         /// SPRINT2 (BF-22) : règle de chevauchement, la même que dans la requête SQL.

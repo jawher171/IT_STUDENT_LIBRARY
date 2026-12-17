@@ -107,6 +107,20 @@ namespace ITStudentLibrary.Services
             return null;
         }
 
+        /// <summary>
+        /// SPRINT3 (BF-23) : une réservation ne peut être modifiée ou annulée
+        /// qu'AVANT le début de son créneau (date + heure de début &gt; maintenant).
+        /// Un créneau en cours ou terminé est figé.
+        /// Renvoie null si c'est encore possible, sinon le message à afficher.
+        /// </summary>
+        public static string VerifierAvantDebut(DateTime date, TimeSpan heureDebut, DateTime maintenant)
+        {
+            if (date.Date + heureDebut <= maintenant)
+                return "Ce créneau a déjà commencé (ou est terminé) : la réservation ne peut plus être modifiée ni annulée.";
+
+            return null;
+        }
+
         // ----------------------------------------------------------------
         //  Helpers
         // ----------------------------------------------------------------

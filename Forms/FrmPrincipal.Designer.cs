@@ -20,7 +20,6 @@ namespace ITStudentLibrary.Forms
             this.tsmiQuitter           = new System.Windows.Forms.ToolStripMenuItem();
             this.tsmiBibliotheque      = new System.Windows.Forms.ToolStripMenuItem();
             this.tsmiGererLivres       = new System.Windows.Forms.ToolStripMenuItem();
-            this.tsmiGererEmplacement  = new System.Windows.Forms.ToolStripMenuItem();
             this.tsmiEmprunts          = new System.Windows.Forms.ToolStripMenuItem();
             this.tsmiGererEmprunts     = new System.Windows.Forms.ToolStripMenuItem();
             this.tsmiGererReservations = new System.Windows.Forms.ToolStripMenuItem();
@@ -38,6 +37,10 @@ namespace ITStudentLibrary.Forms
             this.tsmiGererSallesPlaces  = new System.Windows.Forms.ToolStripMenuItem();
             this.tsmiSeDeconnecter      = new System.Windows.Forms.ToolStripMenuItem();
             this.timerInactivite        = new System.Windows.Forms.Timer(this.components);
+
+            // SPRINT3 : catalogue (BF-30/31) et mes réservations (BF-23).
+            this.tsmiCatalogue          = new System.Windows.Forms.ToolStripMenuItem();
+            this.tsmiMesReservations    = new System.Windows.Forms.ToolStripMenuItem();
 
             this.menuStrip1.SuspendLayout();
             this.SuspendLayout();
@@ -68,7 +71,7 @@ namespace ITStudentLibrary.Forms
 
             // ---- SPRINT2 : menu Places de révision (BF-20, BF-21, BF-28) ----
             this.tsmiPlaces.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
-                this.tsmiConsulterPlaces, this.tsmiReserverPlace,
+                this.tsmiConsulterPlaces, this.tsmiReserverPlace, this.tsmiMesReservations,
                 this.tsmiSeparateurPlaces, this.tsmiGererSallesPlaces
             });
             this.tsmiPlaces.Text = "Places de révision";
@@ -78,6 +81,10 @@ namespace ITStudentLibrary.Forms
 
             this.tsmiReserverPlace.Text   = "Réserver une place...";
             this.tsmiReserverPlace.Click += new System.EventHandler(this.tsmiReserverPlace_Click);
+
+            // SPRINT3 (BF-23)
+            this.tsmiMesReservations.Text   = "Mes réservations...";
+            this.tsmiMesReservations.Click += new System.EventHandler(this.tsmiMesReservations_Click);
 
             this.tsmiGererSallesPlaces.Text   = "Gérer les salles et les places...";
             this.tsmiGererSallesPlaces.Click += new System.EventHandler(this.tsmiGererSallesPlaces_Click);
@@ -94,27 +101,27 @@ namespace ITStudentLibrary.Forms
             this.tsmiQuitter.Text   = "Quitter";
             this.tsmiQuitter.Click += new System.EventHandler(this.tsmiQuitter_Click);
 
-            // ---- Menu Bibliothèque (Sprint 2+, désactivé) ----
+            // ---- SPRINT3 : menu Bibliothèque (BF-30, BF-31, BF-37) ----
+            // (l'ancien placeholder "Gérer les emplacements" est retiré : la
+            // localisation est un simple attribut de LIVRE, pas un écran.)
             this.tsmiBibliotheque.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
-                this.tsmiGererLivres, this.tsmiGererEmplacement
+                this.tsmiCatalogue, this.tsmiGererLivres
             });
-            this.tsmiBibliotheque.Text    = "Bibliothèque";
-            this.tsmiBibliotheque.Enabled = false;
+            this.tsmiBibliotheque.Text = "Bibliothèque";
 
-            this.tsmiGererLivres.Text      = "Gérer les livres [Sprint 2]";
-            this.tsmiGererLivres.Click    += new System.EventHandler(this.tsmiGererLivres_Click);
+            this.tsmiCatalogue.Text   = "Catalogue (recherche)...";
+            this.tsmiCatalogue.Click += new System.EventHandler(this.tsmiCatalogue_Click);
 
-            this.tsmiGererEmplacement.Text   = "Gérer les emplacements [Sprint 3]";
-            this.tsmiGererEmplacement.Click += new System.EventHandler(this.tsmiGererEmplacement_Click);
+            this.tsmiGererLivres.Text   = "Gérer les livres...";
+            this.tsmiGererLivres.Click += new System.EventHandler(this.tsmiGererLivres_Click);
 
-            // ---- Menu Emprunts/Réservations (Sprint 3+, désactivé) ----
+            // ---- SPRINT3 : menu Emprunts (BF-34) ; réservations de livres = Sprint 4 ----
             this.tsmiEmprunts.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
                 this.tsmiGererEmprunts, this.tsmiGererReservations
             });
-            this.tsmiEmprunts.Text    = "Emprunts & Réservations";
-            this.tsmiEmprunts.Enabled = false;
+            this.tsmiEmprunts.Text = "Emprunts & Réservations";
 
-            this.tsmiGererEmprunts.Text      = "Gérer les emprunts [Sprint 3]";
+            this.tsmiGererEmprunts.Text      = "Prêts et retours...";
             this.tsmiGererEmprunts.Click    += new System.EventHandler(this.tsmiGererEmprunts_Click);
 
             this.tsmiGererReservations.Text   = "Gérer les réservations [Sprint 4]";
@@ -167,7 +174,6 @@ namespace ITStudentLibrary.Forms
         private System.Windows.Forms.ToolStripMenuItem    tsmiQuitter;
         private System.Windows.Forms.ToolStripMenuItem    tsmiBibliotheque;
         private System.Windows.Forms.ToolStripMenuItem    tsmiGererLivres;
-        private System.Windows.Forms.ToolStripMenuItem    tsmiGererEmplacement;
         private System.Windows.Forms.ToolStripMenuItem    tsmiEmprunts;
         private System.Windows.Forms.ToolStripMenuItem    tsmiGererEmprunts;
         private System.Windows.Forms.ToolStripMenuItem    tsmiGererReservations;
@@ -183,5 +189,9 @@ namespace ITStudentLibrary.Forms
         private System.Windows.Forms.ToolStripMenuItem    tsmiGererSallesPlaces;
         private System.Windows.Forms.ToolStripMenuItem    tsmiSeDeconnecter;
         private System.Windows.Forms.Timer                timerInactivite;
+
+        // SPRINT3
+        private System.Windows.Forms.ToolStripMenuItem    tsmiCatalogue;
+        private System.Windows.Forms.ToolStripMenuItem    tsmiMesReservations;
     }
 }

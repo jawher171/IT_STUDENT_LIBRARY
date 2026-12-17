@@ -30,6 +30,13 @@
     <add key="Reservation.OuvertureHeure" value="08:00" />
     <add key="Reservation.FermetureHeure" value="20:00" />
     <add key="Reservation.DureeMaxHeures" value="4" />
+    <!-- SPRINT3 (BF-34) : durée d'un prêt en jours (date de retour prévue =
+         date d'emprunt + cette durée). Défaut : 14. -->
+    <add key="DureePretJours" value="14" />
+
+    <!-- SPRINT3 (BF-30) : nombre de livres par page dans la recherche du
+         catalogue. Défaut : 10. -->
+    <add key="TaillePageRecherche" value="10" />
   </appSettings>
 
 </configuration>
